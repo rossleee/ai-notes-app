@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || '',
+  baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
 });
 
 export interface ClassificationResult {
