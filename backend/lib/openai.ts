@@ -1,8 +1,9 @@
-import OpenAI from 'openai';
+const apiKey = process.env.OPENAI_API_KEY || '';
+const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || '',
-  baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
+console.log('OpenAI Config:', {
+  hasApiKey: !!apiKey,
+  baseUrl,
 });
 
 export interface ClassificationResult {
@@ -31,22 +32,37 @@ export async function classifyContent(userInput: string): Promise<Classification
 - 标签应该是从内容中提取的关键主题
 - 只返回JSON，不要有其他文字`;
 
-  const response = await openai.chat.completions.create({
-    model: 'gpt-4o',
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userInput },
-    ],
-    response_format: { type: 'json_object' },
-    temperature: 0.3,
+  const response = await fetch(`${baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userInput },
+      ],
+      temperature: 0.3,
+    }),
   });
 
-  const result = response.choices[0]?.message?.content;
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('OpenAI API Error:', response.status, errorText);
+    throw new Error(`Failed to classify content: ${response.status}`);
+  }
+
+  const data = await response.json();
+  let result = data.choices[0]?.message?.content;
+  
   if (!result) {
     throw new Error('Failed to classify content');
   }
 
+  // 清理 markdown 代码块
+  result = result.replace(/```json\s*/, '').replace(/```\s*/, '').trim();
+
   return JSON.parse(result) as ClassificationResult;
 }
-
-export default openai;
