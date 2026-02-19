@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabase, createServerSupabaseClient } from '@/lib/supabase';
+import { createServerSupabaseClient } from '@/lib/supabase';
 import { classifyContent } from '@/lib/openai';
 
 export async function POST(request: NextRequest) {
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
         .select()
         .single();
       
-      if (error) throw error;
+      if (error) throw new Error(error.message);
       result = { type: 'todo', data };
     } else {
       const { data, error } = await serverSupabase
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
         .select()
         .single();
       
-      if (error) throw error;
+      if (error) throw new Error(error.message);
       result = { type: 'note', data };
     }
 
@@ -54,9 +54,9 @@ export async function POST(request: NextRequest) {
       result,
     });
   } catch (error) {
-    console.error('Classification error:', error);
+    const message = error instanceof Error ? error.message : 'Unknown error';
     return NextResponse.json(
-      { error: 'Failed to classify content' },
+      { error: `Failed to classify content: ${message}` },
       { status: 500 }
     );
   }

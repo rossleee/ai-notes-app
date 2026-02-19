@@ -1,11 +1,6 @@
 const apiKey = process.env.OPENAI_API_KEY || '';
 const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
 
-console.log('OpenAI Config:', {
-  hasApiKey: !!apiKey,
-  baseUrl,
-});
-
 export interface ClassificationResult {
   type: 'note' | 'todo';
   content: string;
